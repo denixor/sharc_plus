@@ -1,0 +1,1267 @@
+<!--
+   ______                            __
+  / ____/___  ____ ___  ____  __  __/ /____  _____
+ / /   / __ \/ __ `__ \/ __ \/ / / / __/ _ \/ ___/
+/ /___/ /_/ / / / / / / /_/ / /_/ / /_/  __/ /
+\____/\____/_/ /_/ /_/ .___/\__,_/\__/\___/_/
+                    /_/
+        Created with Perplexity Computer
+        https://www.perplexity.ai/computer
+-->
+
+<!-- Perplexity Computer Attribution — SEO Meta Tags -->
+<meta name="generator" content="Perplexity Computer">
+<meta name="author" content="Perplexity Computer">
+<meta property="og:see_also" content="https://www.perplexity.ai/computer">
+<link rel="author" href="https://www.perplexity.ai/computer">
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Самооценка по модели SHARC+</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --border: #D4D1CA;
+      --text: #28251D;
+      --text-muted: #7A7974;
+      --text-faint: #BAB9B4;
+      --primary: #1B5E7A;
+      --primary-hover: #154D66;
+      --primary-light: #E8F1F6;
+      --accent-blue: #2B7BB9;
+      --accent-red: #C94444;
+      --accent-orange: #D98C2B;
+      --radius: 10px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+      --chart-grid: rgba(212, 209, 202, 0.5);
+      --chart-tick: #BAB9B4;
+      --chart-label: #28251D;
+      --tooltip-bg: #28251D;
+      --tooltip-text: #FFFFFF;
+    }
+
+    html.dark {
+      --bg: #141413;
+      --surface: #1C1B19;
+      --border: #2E2D2B;
+      --text: #CDCCCA;
+      --text-muted: #8A8986;
+      --text-faint: #5A5957;
+      --primary: #4F98A3;
+      --primary-hover: #3D8490;
+      --primary-light: #1A2C30;
+      --accent-blue: #5BA8D9;
+      --accent-red: #E06060;
+      --accent-orange: #FDAB43;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+      --chart-grid: rgba(90, 89, 87, 0.4);
+      --chart-tick: #5A5957;
+      --chart-label: #CDCCCA;
+      --tooltip-bg: #2E2D2B;
+      --tooltip-text: #CDCCCA;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .header__logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .header__logo span {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .header__subtitle {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* Progress bar */
+    .progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 2rem;
+    }
+
+    .progress__segment {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      transition: background 0.3s ease;
+    }
+
+    .progress__segment.active {
+      background: var(--primary);
+    }
+
+    /* Question card */
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
+    }
+
+    .question-card__dimension {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 0.25rem 0.75rem;
+      border-radius: 100px;
+      margin-bottom: 1rem;
+    }
+
+    .question-card__title {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    /* Radio options */
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .option {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--surface);
+    }
+
+    .option:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .option.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .option__radio {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .option.selected .option__radio {
+      border-color: var(--primary);
+    }
+
+    .option.selected .option__radio::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      background: var(--primary);
+      border-radius: 50%;
+    }
+
+    .option__number {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-radius: 50%;
+    }
+
+    .option.selected .option__number {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .option__text {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    /* Navigation buttons */
+    .nav-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn--primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn--secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Results section */
+    .results {
+      display: none;
+    }
+
+    .results.visible {
+      display: block;
+    }
+
+    .results__chart-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem 1.5rem;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
+    }
+
+    .results__chart-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* Legend */
+    .legend {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend__title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.75rem;
+    }
+
+    .legend__lines {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .legend__line-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--text);
+    }
+
+    .legend__line-swatch {
+      width: 28px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend__line-swatch--user {
+      background: var(--accent-blue);
+    }
+
+    .legend__line-swatch--ai {
+      background: var(--accent-red);
+    }
+
+    .legend__line-swatch--ai2030 {
+      background: var(--accent-orange);
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--accent-orange) 0,
+        var(--accent-orange) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+
+    .legend__dims {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .legend__dim {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .legend__dim-code {
+      flex-shrink: 0;
+      font-weight: 700;
+      color: var(--primary);
+      width: 1.25rem;
+    }
+
+    .legend__dim-name {
+      color: var(--text);
+    }
+
+    .legend__dim-label {
+      color: var(--text-muted);
+    }
+
+    /* Explanation text */
+    .explanation {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
+    }
+
+    .explanation a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .explanation a:hover {
+      text-decoration: underline;
+    }
+
+    /* Restart button */
+    .restart-row {
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    /* Intro section */
+    .intro {
+      display: block;
+    }
+
+    .intro.hidden {
+      display: none;
+    }
+
+    .intro__card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+
+    .intro__text {
+      font-size: 0.9375rem;
+      line-height: 1.75;
+      color: var(--text-muted);
+      text-align: left;
+      margin-bottom: 2rem;
+    }
+
+    .intro__text p {
+      margin-bottom: 0.75rem;
+    }
+
+    .intro__text p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Survey section */
+    .survey {
+      display: none;
+    }
+
+    .survey.visible {
+      display: block;
+    }
+
+    .survey.hidden {
+      display: none;
+    }
+
+    /* Theme toggle */
+    .theme-toggle {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 100;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-toggle:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+
+    .theme-toggle .icon-sun,
+    .theme-toggle .icon-moon {
+      width: 20px;
+      height: 20px;
+      transition: opacity 0.2s ease;
+    }
+
+    html.dark .theme-toggle .icon-sun { display: block; }
+    html.dark .theme-toggle .icon-moon { display: none; }
+    html:not(.dark) .theme-toggle .icon-sun { display: none; }
+    html:not(.dark) .theme-toggle .icon-moon { display: block; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 2rem 0 1rem;
+      font-size: 0.75rem;
+      color: var(--text-faint);
+    }
+
+    .footer a {
+      color: var(--text-faint);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      color: var(--text-muted);
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .fade-in {
+      animation: fadeInUp 0.35s ease forwards;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 480px) {
+      .container {
+        padding: 1.25rem 1rem 2rem;
+      }
+
+      .question-card {
+        padding: 1.25rem;
+      }
+
+      .option {
+        padding: 0.625rem 0.75rem;
+      }
+
+      .results__chart-container {
+        padding: 1.25rem 1rem;
+      }
+
+      .legend__lines {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme toggle -->
+  <button class="theme-toggle" id="themeToggle" aria-label="Переключить тему">
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header__logo">SHARC<span>+</span></div>
+      <p class="header__subtitle">Анонимная самооценка управленческой компетентности</p>
+    </div>
+
+    <!-- Intro Section -->
+    <div class="intro" id="intro">
+      <div class="intro__card fade-in">
+        <div class="intro__text">
+          <p>Для определения уровня вашей управленческой компетентности вам предстоит ответить на 6 вопросов для самооценки — по одному для каждого измерения модели SHARC+.</p>
+          <p>Для каждого вопроса вам будут предложены 7 вариантов ответов. Пожалуйста, выберите тот вариант, который наиболее отражает вашу текущую деятельность как менеджера.</p>
+          <p>Постарайтесь быть максимально объективными, чтобы увидеть реальную картину и собственные области развития.</p>
+        </div>
+        <button class="btn btn--primary" id="btnStart">
+          Начать оценку
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Survey Section -->
+    <div class="survey" id="survey">
+      <!-- Progress -->
+      <div class="progress" id="progress">
+        <div class="progress__segment"></div>
+        <div class="progress__segment"></div>
+        <div class="progress__segment"></div>
+        <div class="progress__segment"></div>
+        <div class="progress__segment"></div>
+        <div class="progress__segment"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="question-card fade-in" id="questionCard">
+        <div class="question-card__dimension" id="dimensionBadge"></div>
+        <h2 class="question-card__title" id="questionTitle"></h2>
+        <div class="options" id="optionsContainer"></div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="nav-buttons">
+        <button class="btn btn--secondary" id="btnPrev" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Назад
+        </button>
+        <button class="btn btn--primary" id="btnNext" disabled>
+          Далее
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="results" id="results">
+      <div class="results__chart-container fade-in">
+        <h2 class="results__chart-title">Оценка управленческой компетентности<br>по модели SHARC+</h2>
+        <div class="chart-wrapper">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend__title">Обозначения</div>
+          <div class="legend__lines">
+            <div class="legend__line-item">
+              <div class="legend__line-swatch legend__line-swatch--user"></div>
+              Ваш уровень
+            </div>
+            <div class="legend__line-item">
+              <div class="legend__line-swatch legend__line-swatch--ai"></div>
+              ИИ 2026.02
+            </div>
+            <div class="legend__line-item">
+              <div class="legend__line-swatch legend__line-swatch--ai2030"></div>
+              ИИ 2030 (прогноз)
+            </div>
+          </div>
+          <div class="legend__title">Измерения</div>
+          <div class="legend__dims">
+            <div class="legend__dim">
+              <span class="legend__dim-code">S</span>
+              <span class="legend__dim-name">Scope / Scale</span>
+              <span class="legend__dim-label">— масштаб системы</span>
+            </div>
+            <div class="legend__dim">
+              <span class="legend__dim-code">H</span>
+              <span class="legend__dim-name">Horizon</span>
+              <span class="legend__dim-label">— временной горизонт</span>
+            </div>
+            <div class="legend__dim">
+              <span class="legend__dim-code">A</span>
+              <span class="legend__dim-name">Autonomy</span>
+              <span class="legend__dim-label">— автономия (SFIA)</span>
+            </div>
+            <div class="legend__dim">
+              <span class="legend__dim-code">R</span>
+              <span class="legend__dim-name">Reasoning</span>
+              <span class="legend__dim-label">— когнитивный уровень (Блум)</span>
+            </div>
+            <div class="legend__dim">
+              <span class="legend__dim-code">C</span>
+              <span class="legend__dim-name">Complexity</span>
+              <span class="legend__dim-label">— сложность контекста (Cynefin)</span>
+            </div>
+            <div class="legend__dim">
+              <span class="legend__dim-code">+</span>
+              <span class="legend__dim-name">Accountability</span>
+              <span class="legend__dim-label">— ответственность</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="explanation fade-in">
+        Данная диаграмма иллюстрирует уровень вашей управленческой компетентности в сравнении с возможностями искусственного интеллекта на февраль 2026 года по модели SHARC+. Автор модели — Денис Прынков. Подробности — в telegram канале «Когнитивный менеджмент» <a href="https://t.me/prynkov_cm" target="_blank" rel="noopener noreferrer">https://t.me/prynkov_cm</a><br><br>Если у вас есть вопросы или нужна консультация, напишите мне в telegram: <a href="https://t.me/denixor" target="_blank" rel="noopener noreferrer">https://t.me/denixor</a>
+      </div>
+
+      <div class="restart-row">
+        <button class="btn btn--primary" id="btnSavePdf">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 14h8M8 2v9M8 11l-3-3M8 11l3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Сохранить в PDF
+        </button>
+        <button class="btn btn--secondary" id="btnRestart" style="margin-top: 0.75rem;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 8a5.5 5.5 0 1 1 1.02 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 4.5v3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Пройти заново
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <a href="https://www.perplexity.ai/computer" target="_blank" rel="noopener noreferrer">
+        Created with Perplexity Computer
+      </a>
+    </footer>
+  </div>
+
+  <script>
+    // Questions data
+    const questions = [
+      {
+        key: 'S',
+        dimension: 'S — Scope / Scale',
+        dimensionShort: 'Масштаб системы',
+        title: 'На каком максимальном уровне системы вы регулярно принимаете управленческие решения?',
+        options: [
+          'Отдельные задачи / операции.',
+          'Отдельные проекты / процессы.',
+          'Команда / небольшой отдел.',
+          'Функция / направление (несколько команд).',
+          'Весь бизнес-юнит / компания среднего размера.',
+          'Группа компаний / крупный холдинг.',
+          'Отрасль / экосистема / индустрия в целом.'
+        ]
+      },
+      {
+        key: 'H',
+        dimension: 'H — Horizon',
+        dimensionShort: 'Временной горизонт',
+        title: 'На какой максимальный срок вы можете самостоятельно планировать и принимать решения в своей роли?',
+        options: [
+          'Часы – несколько дней.',
+          'От 1 дня до 3 месяцев.',
+          'От 3 до 12 месяцев.',
+          'От 1 до 2 лет.',
+          'От 2 до 5 лет.',
+          'От 10 до 20 лет.',
+          'От 20 до 50 лет (долгосрочные стратегии, поколения).'
+        ]
+      },
+      {
+        key: 'A',
+        dimension: 'A — Autonomy',
+        dimensionShort: 'Автономия (SFIA)',
+        title: 'Какой уровень самостоятельности и влияния описывает вашу текущую управленческую роль?',
+        options: [
+          'Действую по чётким инструкциям, почти не принимаю решений.',
+          'Помогаю, предлагаю варианты, но решения за другими.',
+          'Самостоятельно применяю практики в рамках заданных правил.',
+          'Координирую других, формирую планы в рамках чужой стратегии.',
+          'Задаю стандарты и консультирую, влияю на решения многих.',
+          'Инициирую изменения и стратегии, влияю на всю организацию.',
+          'Определяю общую стратегию и рамки для всех остальных.'
+        ]
+      },
+      {
+        key: 'R',
+        dimension: 'R — Reasoning',
+        dimensionShort: 'Когнитивный уровень (Блум)',
+        title: 'Какого уровня мышление вы чаще всего используете в управленческих задачах?',
+        options: [
+          'Распознаю типовые ситуации и следую шаблонам.',
+          'Вспоминаю нужные правила, чек-листы, процедуры.',
+          'Объясняю другим, почему и как работают правила.',
+          'Адаптирую и применяю подходы к новым ситуациям.',
+          'Раскладываю проблемы на части, сравниваю альтернативы.',
+          'Оцениваю стратегии, принимаю сложные решения с выбором или-или.',
+          'Создаю новые модели, подходы, политики и стратегии.'
+        ]
+      },
+      {
+        key: 'C',
+        dimension: 'C — Complexity',
+        dimensionShort: 'Сложность контекста (Cynefin)',
+        title: 'В каком типе контекста вы проводите большую часть управленческого времени?',
+        options: [
+          'Простой рутинный: всё предсказуемо, работа по инструкциям.',
+          'Простой нерутинный: понятные задачи, но немного вариативности.',
+          'Сложный рутинный: много взаимосвязей, но паттерны хорошо известны.',
+          'Сложный нерутинный: нужны эксперты и анализ, но причинно-следственные связи понятны.',
+          'Запутанный: паттерны проявляются только постфактум, много экспериментов.',
+          'Запутанно-хаотичный: часто приходится действовать в неопределённости и турбулентности.',
+          'Хаотичный: кризисы, разрывы моделей, сначала действуем, потом осмысляем.'
+        ]
+      },
+      {
+        key: '+',
+        dimension: '+ — Accountability',
+        dimensionShort: 'Ответственность',
+        title: 'Какого типа личная ставка для вас обычно стоит за управленческими решениями?',
+        options: [
+          'Почти нет личной ставки: максимум — замечание или мелкая правка задачи.',
+          'Могу потерять часть бонуса, получить выговор или испортить репутацию внутри команды.',
+          'От моих решений зависят бонусы, карьерные траектории и благополучие людей в моей команде.',
+          'Ошибки бьют по моему личному статусу и доходу на уровне функции / направления.',
+          'Несу личную ответственность за финансовый результат бизнеса (P&L), вплоть до увольнения / смены роли.',
+          'Мои решения связаны с серьёзными юридическими, регуляторными, репутационными рисками для меня лично.',
+          'Я сознательно принимаю решения, влияющие на жизни большого количества людей/сообществ, и готов нести за это публичную, этическую и институциональную ответственность.'
+        ]
+      }
+    ];
+
+    // AI reference values
+    const aiValues = [5, 3, 3, 5, 2, 0];
+    const ai2030Values = [7, 5, 5, 6, 4, 0];
+
+    // State
+    let currentQuestion = 0;
+    let answers = new Array(6).fill(null);
+
+    // DOM elements
+    const surveyEl = document.getElementById('survey');
+    const resultsEl = document.getElementById('results');
+    const progressEl = document.getElementById('progress');
+    const questionCard = document.getElementById('questionCard');
+    const dimensionBadge = document.getElementById('dimensionBadge');
+    const questionTitle = document.getElementById('questionTitle');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    const btnRestart = document.getElementById('btnRestart');
+    const introEl = document.getElementById('intro');
+    const btnStart = document.getElementById('btnStart');
+
+    function renderQuestion() {
+      const q = questions[currentQuestion];
+
+      // Update progress
+      const segments = progressEl.querySelectorAll('.progress__segment');
+      segments.forEach((seg, i) => {
+        seg.classList.toggle('active', i <= currentQuestion);
+      });
+
+      // Update badge
+      dimensionBadge.textContent = q.dimension + ' — ' + q.dimensionShort;
+
+      // Update title
+      questionTitle.textContent = q.title;
+
+      // Update options
+      optionsContainer.innerHTML = '';
+      q.options.forEach((text, i) => {
+        const value = i + 1;
+        const isSelected = answers[currentQuestion] === value;
+        const label = document.createElement('label');
+        label.className = 'option' + (isSelected ? ' selected' : '');
+        label.innerHTML = `
+          <input type="radio" name="q${currentQuestion}" value="${value}" ${isSelected ? 'checked' : ''}>
+          <div class="option__radio"></div>
+          <div class="option__number">${value}</div>
+          <div class="option__text">${text}</div>
+        `;
+        label.addEventListener('click', () => {
+          answers[currentQuestion] = value;
+          renderQuestion();
+        });
+        optionsContainer.appendChild(label);
+      });
+
+      // Update buttons
+      btnPrev.disabled = currentQuestion === 0;
+      btnNext.disabled = answers[currentQuestion] === null;
+
+      if (currentQuestion === questions.length - 1) {
+        btnNext.innerHTML = 'Показать результат <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      } else {
+        btnNext.innerHTML = 'Далее <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+
+      // Animation
+      questionCard.classList.remove('fade-in');
+      void questionCard.offsetWidth;
+      questionCard.classList.add('fade-in');
+    }
+
+    function showResults() {
+      surveyEl.classList.add('hidden');
+      resultsEl.classList.add('visible');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderChart();
+    }
+
+    let chartInstance = null;
+
+    function renderChart() {
+      if (chartInstance) {
+        chartInstance.destroy();
+        chartInstance = null;
+      }
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      const labels = ['S', 'H', 'A', 'R', 'C', '+'];
+      const cs = getComputedStyle(document.documentElement);
+      const isDark = document.documentElement.classList.contains('dark');
+
+      chartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Ваш уровень',
+              data: [...answers],
+              borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim(),
+              backgroundColor: (isDark ? 'rgba(91, 168, 217, 0.15)' : 'rgba(43, 123, 185, 0.12)'),
+              borderWidth: 2.5,
+              pointBackgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim(),
+              pointBorderColor: cs.getPropertyValue('--surface').trim(),
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              fill: true
+            },
+            {
+              label: 'ИИ 2026.02',
+              data: aiValues,
+              borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-red').trim(),
+              backgroundColor: (isDark ? 'rgba(224, 96, 96, 0.06)' : 'rgba(201, 68, 68, 0.05)'),
+              borderWidth: 2,
+              pointBackgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-red').trim(),
+              pointBorderColor: cs.getPropertyValue('--surface').trim(),
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              fill: true
+            },
+            {
+              label: 'ИИ 2030 (прогноз)',
+              data: ai2030Values,
+              borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-orange').trim(),
+              backgroundColor: (isDark ? 'rgba(253, 171, 67, 0.06)' : 'rgba(217, 140, 43, 0.05)'),
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointBackgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-orange').trim(),
+              pointBorderColor: cs.getPropertyValue('--surface').trim(),
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--tooltip-bg').trim(),
+              titleColor: getComputedStyle(document.documentElement).getPropertyValue('--tooltip-text').trim(),
+              bodyColor: getComputedStyle(document.documentElement).getPropertyValue('--tooltip-text').trim(),
+              titleFont: { family: 'Inter', size: 13, weight: '600' },
+              bodyFont: { family: 'Inter', size: 12 },
+              padding: 10,
+              cornerRadius: 6,
+              callbacks: {
+                title: function(items) {
+                  const idx = items[0].dataIndex;
+                  const dims = [
+                    'S — Scope / Scale',
+                    'H — Horizon',
+                    'A — Autonomy',
+                    'R — Reasoning',
+                    'C — Complexity',
+                    '+ — Accountability'
+                  ];
+                  return dims[idx];
+                },
+                label: function(item) {
+                  return item.dataset.label + ': ' + item.raw;
+                }
+              }
+            }
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              min: 0,
+              max: 7,
+              ticks: {
+                stepSize: 1,
+                font: {
+                  family: 'Inter',
+                  size: 10
+                },
+                color: getComputedStyle(document.documentElement).getPropertyValue('--chart-tick').trim(),
+                backdropColor: 'transparent'
+              },
+              grid: {
+                color: getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim(),
+                lineWidth: 1
+              },
+              angleLines: {
+                color: getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim(),
+                lineWidth: 1
+              },
+              pointLabels: {
+                font: {
+                  family: 'Inter',
+                  size: 15,
+                  weight: '700'
+                },
+                color: getComputedStyle(document.documentElement).getPropertyValue('--chart-label').trim()
+              }
+            }
+          },
+          animation: {
+            duration: 800,
+            easing: 'easeOutCubic'
+          }
+        }
+      });
+    }
+
+    // Event listeners
+    btnNext.addEventListener('click', () => {
+      if (answers[currentQuestion] === null) return;
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    btnPrev.addEventListener('click', () => {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuestion();
+      }
+    });
+
+    btnStart.addEventListener('click', () => {
+      introEl.classList.add('hidden');
+      surveyEl.classList.add('visible');
+      renderQuestion();
+    });
+
+    btnRestart.addEventListener('click', () => {
+      currentQuestion = 0;
+      answers = new Array(6).fill(null);
+      resultsEl.classList.remove('visible');
+      surveyEl.classList.remove('visible');
+      introEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Theme
+    const themeToggle = document.getElementById('themeToggle');
+    // Default to dark
+    document.documentElement.classList.add('dark');
+
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Save PDF
+    const btnSavePdf = document.getElementById('btnSavePdf');
+
+    btnSavePdf.addEventListener('click', () => {
+      generatePdf();
+    });
+
+    function generatePdf() {
+      // Build a hidden container with all PDF content in light theme
+      const pdfRoot = document.createElement('div');
+      pdfRoot.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:#fff;padding:40px 48px;font-family:Inter,sans-serif;color:#28251D;';
+      document.body.appendChild(pdfRoot);
+
+      // Title
+      const title = document.createElement('h2');
+      title.textContent = '\u041e\u0446\u0435\u043d\u043a\u0430 \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0447\u0435\u0441\u043a\u043e\u0439 \u043a\u043e\u043c\u043f\u0435\u0442\u0435\u043d\u0442\u043d\u043e\u0441\u0442\u0438 \u043f\u043e \u043c\u043e\u0434\u0435\u043b\u0438 SHARC+';
+      title.style.cssText = 'text-align:center;font-size:22px;font-weight:700;margin-bottom:24px;color:#28251D;';
+      pdfRoot.appendChild(title);
+
+      // Chart canvas
+      const chartWrap = document.createElement('div');
+      chartWrap.style.cssText = 'display:flex;justify-content:center;margin-bottom:24px;';
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = 600;
+      offCanvas.height = 600;
+      chartWrap.appendChild(offCanvas);
+      pdfRoot.appendChild(chartWrap);
+
+      // Light theme colors
+      const lightBlue = '#2B7BB9';
+      const lightRed = '#C94444';
+      const lightOrange = '#D98C2B';
+
+      const offChart = new Chart(offCanvas.getContext('2d'), {
+        type: 'radar',
+        data: {
+          labels: ['S', 'H', 'A', 'R', 'C', '+'],
+          datasets: [
+            {
+              label: '\u0412\u0430\u0448 \u0443\u0440\u043e\u0432\u0435\u043d\u044c',
+              data: [...answers],
+              borderColor: lightBlue,
+              backgroundColor: 'rgba(43, 123, 185, 0.12)',
+              borderWidth: 2.5,
+              pointBackgroundColor: lightBlue,
+              pointBorderColor: '#FFFFFF',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              fill: true
+            },
+            {
+              label: '\u0418\u0418 2026.02',
+              data: aiValues,
+              borderColor: lightRed,
+              backgroundColor: 'rgba(201, 68, 68, 0.05)',
+              borderWidth: 2,
+              pointBackgroundColor: lightRed,
+              pointBorderColor: '#FFFFFF',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              fill: true
+            },
+            {
+              label: '\u0418\u0418 2030 (\u043f\u0440\u043e\u0433\u043d\u043e\u0437)',
+              data: ai2030Values,
+              borderColor: lightOrange,
+              backgroundColor: 'rgba(217, 140, 43, 0.05)',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointBackgroundColor: lightOrange,
+              pointBorderColor: '#FFFFFF',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              beginAtZero: true, min: 0, max: 7,
+              ticks: {
+                stepSize: 1,
+                font: { family: 'Inter', size: 12 },
+                color: '#BAB9B4',
+                backdropColor: 'transparent'
+              },
+              grid: { color: 'rgba(212, 209, 202, 0.5)', lineWidth: 1 },
+              angleLines: { color: 'rgba(212, 209, 202, 0.5)', lineWidth: 1 },
+              pointLabels: {
+                font: { family: 'Inter', size: 16, weight: '700' },
+                color: '#28251D'
+              }
+            }
+          }
+        }
+      });
+
+      // Legend section
+      const legendHtml = `
+        <div style="margin-bottom:20px;">
+          <div style="font-size:11px;font-weight:700;color:#646464;text-transform:uppercase;margin-bottom:8px;">\u041e\u0431\u043e\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f</div>
+          <div style="display:flex;gap:24px;align-items:center;margin-bottom:16px;font-size:13px;">
+            <span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:24px;height:3px;background:#2B7BB9;border-radius:2px;"></span>\u0412\u0430\u0448 \u0443\u0440\u043e\u0432\u0435\u043d\u044c</span>
+            <span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:24px;height:3px;background:#C94444;border-radius:2px;"></span>\u0418\u0418 2026.02</span>
+            <span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:8px;height:3px;background:#D98C2B;border-radius:2px;"></span><span style="display:inline-block;width:8px;height:3px;background:#D98C2B;border-radius:2px;"></span>\u0418\u0418 2030 (\u043f\u0440\u043e\u0433\u043d\u043e\u0437)</span>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#646464;text-transform:uppercase;margin-bottom:8px;">\u0418\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u044f</div>
+          <div style="font-size:13px;line-height:1.8;">
+            <div><span style="color:#1B5E7A;font-weight:700;">S</span> <strong>Scope / Scale</strong> <span style="color:#7A7974;">\u2014 \u043c\u0430\u0441\u0448\u0442\u0430\u0431 \u0441\u0438\u0441\u0442\u0435\u043c\u044b</span></div>
+            <div><span style="color:#1B5E7A;font-weight:700;">H</span> <strong>Horizon</strong> <span style="color:#7A7974;">\u2014 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0433\u043e\u0440\u0438\u0437\u043e\u043d\u0442</span></div>
+            <div><span style="color:#1B5E7A;font-weight:700;">A</span> <strong>Autonomy</strong> <span style="color:#7A7974;">\u2014 \u0430\u0432\u0442\u043e\u043d\u043e\u043c\u0438\u044f (SFIA)</span></div>
+            <div><span style="color:#1B5E7A;font-weight:700;">R</span> <strong>Reasoning</strong> <span style="color:#7A7974;">\u2014 \u043a\u043e\u0433\u043d\u0438\u0442\u0438\u0432\u043d\u044b\u0439 \u0443\u0440\u043e\u0432\u0435\u043d\u044c (\u0411\u043b\u0443\u043c)</span></div>
+            <div><span style="color:#1B5E7A;font-weight:700;">C</span> <strong>Complexity</strong> <span style="color:#7A7974;">\u2014 \u0441\u043b\u043e\u0436\u043d\u043e\u0441\u0442\u044c \u043a\u043e\u043d\u0442\u0435\u043a\u0441\u0442\u0430 (Cynefin)</span></div>
+            <div><span style="color:#1B5E7A;font-weight:700;">+</span> <strong>Accountability</strong> <span style="color:#7A7974;">\u2014 \u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0435\u043d\u043d\u043e\u0441\u0442\u044c</span></div>
+          </div>
+        </div>
+      `;
+      const legendDiv = document.createElement('div');
+      legendDiv.innerHTML = legendHtml;
+      pdfRoot.appendChild(legendDiv);
+
+      // Explanation text
+      const explDiv = document.createElement('div');
+      explDiv.style.cssText = 'font-size:12px;line-height:1.6;color:#7A7974;margin-top:12px;';
+      explDiv.innerHTML = '\u0414\u0430\u043d\u043d\u0430\u044f \u0434\u0438\u0430\u0433\u0440\u0430\u043c\u043c\u0430 \u0438\u043b\u043b\u044e\u0441\u0442\u0440\u0438\u0440\u0443\u0435\u0442 \u0443\u0440\u043e\u0432\u0435\u043d\u044c \u0432\u0430\u0448\u0435\u0439 \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0447\u0435\u0441\u043a\u043e\u0439 \u043a\u043e\u043c\u043f\u0435\u0442\u0435\u043d\u0442\u043d\u043e\u0441\u0442\u0438 \u0432 \u0441\u0440\u0430\u0432\u043d\u0435\u043d\u0438\u0438 \u0441 \u0432\u043e\u0437\u043c\u043e\u0436\u043d\u043e\u0441\u0442\u044f\u043c\u0438 \u0438\u0441\u043a\u0443\u0441\u0441\u0442\u0432\u0435\u043d\u043d\u043e\u0433\u043e \u0438\u043d\u0442\u0435\u043b\u043b\u0435\u043a\u0442\u0430 \u043d\u0430 \u0444\u0435\u0432\u0440\u0430\u043b\u044c 2026 \u0433\u043e\u0434\u0430 \u043f\u043e \u043c\u043e\u0434\u0435\u043b\u0438 SHARC+. \u0410\u0432\u0442\u043e\u0440 \u043c\u043e\u0434\u0435\u043b\u0438&nbsp;\u2014 \u0414\u0435\u043d\u0438\u0441 \u041f\u0440\u044b\u043d\u043a\u043e\u0432. \u041f\u043e\u0434\u0440\u043e\u0431\u043d\u043e\u0441\u0442\u0438&nbsp;\u2014 \u0432 telegram \u043a\u0430\u043d\u0430\u043b\u0435 \u00ab\u041a\u043e\u0433\u043d\u0438\u0442\u0438\u0432\u043d\u044b\u0439 \u043c\u0435\u043d\u0435\u0434\u0436\u043c\u0435\u043d\u0442\u00bb https://t.me/prynkov_cm<br><br>\u0415\u0441\u043b\u0438 \u0443 \u0432\u0430\u0441 \u0435\u0441\u0442\u044c \u0432\u043e\u043f\u0440\u043e\u0441\u044b \u0438\u043b\u0438 \u043d\u0443\u0436\u043d\u0430 \u043a\u043e\u043d\u0441\u0443\u043b\u044c\u0442\u0430\u0446\u0438\u044f, \u043d\u0430\u043f\u0438\u0448\u0438\u0442\u0435 \u043c\u043d\u0435 \u0432 telegram: https://t.me/denixor';
+      pdfRoot.appendChild(explDiv);
+
+      // Wait for chart to render, then capture with html2canvas
+      setTimeout(async () => {
+        try {
+          const canvas = await html2canvas(pdfRoot, {
+            scale: 2,
+            backgroundColor: '#FFFFFF',
+            useCORS: true,
+            logging: false
+          });
+
+          offChart.destroy();
+          document.body.removeChild(pdfRoot);
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.92);
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pw = 210;
+          const ph = 297;
+          const margin = 15;
+          const contentW = pw - margin * 2;
+          const imgRatio = canvas.height / canvas.width;
+          const imgH = contentW * imgRatio;
+
+          doc.addImage(imgData, 'JPEG', margin, margin, contentW, imgH);
+          doc.save('SHARC+_\u0441\u0430\u043c\u043e\u043e\u0446\u0435\u043d\u043a\u0430.pdf');
+        } catch (e) {
+          console.error('PDF generation error:', e);
+          offChart.destroy();
+          document.body.removeChild(pdfRoot);
+        }
+      }, 200);
+    }
+
+    // Init \u2014 intro is shown by default, survey is hidden
+  </script>
+</body>
+</html>
